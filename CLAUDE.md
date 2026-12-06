@@ -11,3 +11,10 @@ Do not use eoin.mcdonnell@hearst.com, Hearst branding, or any other
 Hearst-work identifying info anywhere in this repo (commits, attribution,
 comments, etc.). Any identity/author info here should be the personal
 (oldmcdonnell@gmail.com) one.
+
+## Commit attribution
+
+Do not add "Co-Authored-By: Claude" (or any AI co-author trailer) to commit
+messages or PR descriptions in this repo — it shows up as a GitHub
+contributor, which isn't wanted here. Commits should be authored as Eoin
+alone.
