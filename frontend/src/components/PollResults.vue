@@ -3,68 +3,69 @@
        for both single-choice and ranked (instant-runoff) polls. Used by the
        admin page and the public Verify page. -->
   <div>
-    <p style="margin:.25rem 0">
-      <strong>{{ results.totalVotes }}</strong> {{ results.totalVotes === 1 ? "ballot" : "ballots" }} counted ·
+    <p class="text-sm text-stone-600 mb-3">
+      <strong class="text-stone-800">{{ results.totalVotes }}</strong>
+      {{ results.totalVotes === 1 ? "ballot" : "ballots" }} counted ·
       Chain integrity:
-      <span :style="{ color: results.chain.valid ? '#2a7a2a' : '#a33', fontWeight: 600 }">
+      <span :class="results.chain.valid ? 'text-emerald-700 font-semibold' : 'text-red-700 font-semibold'">
         {{ results.chain.valid ? "intact ✓" : "BROKEN — contact an admin" }}
       </span>
     </p>
 
     <!-- Single choice: one bar per option -->
     <template v-if="results.method === 'single'">
-      <p v-if="results.totalVotes === 0" style="color:#666">No votes yet.</p>
-      <div v-for="[opt, n] in singleRows" :key="opt" style="margin:.35rem 0">
-        <div style="display:flex;justify-content:space-between;font-size:.95em">
-          <span>{{ opt }}</span>
-          <span>{{ n }} ({{ pct(n, results.totalVotes) }})</span>
+      <p v-if="results.totalVotes === 0" class="text-stone-500 text-sm">No votes yet.</p>
+      <div v-for="[opt, n] in singleRows" :key="opt" class="mb-2.5">
+        <div class="flex justify-between text-sm mb-1">
+          <span class="text-stone-700">{{ opt }}</span>
+          <span class="text-stone-500">{{ n }} ({{ pct(n, results.totalVotes) }})</span>
         </div>
-        <div style="background:#eee;border-radius:4px;height:8px">
-          <div :style="{ width: pct(n, results.totalVotes), background: '#6b1f1f', height: '8px', borderRadius: '4px' }"></div>
+        <div class="bg-stone-200 rounded-full h-2">
+          <div class="bg-brand-700 h-2 rounded-full transition-all" :style="{ width: pct(n, results.totalVotes) }"></div>
         </div>
       </div>
     </template>
 
     <!-- Ranked choice: winner + round-by-round instant-runoff table -->
     <template v-else>
-      <p style="margin:.5rem 0">
+      <p class="text-sm mb-3">
         Winner:
-        <strong v-if="results.winner">{{ results.winner }}</strong>
-        <span v-else style="color:#666">none (no ballots)</span>
+        <strong v-if="results.winner" class="text-stone-800">{{ results.winner }}</strong>
+        <span v-else class="text-stone-500">none (no ballots)</span>
       </p>
-      <div v-if="results.rounds && results.rounds.length" style="overflow-x:auto">
-        <table style="border-collapse:collapse;font-size:.9em;min-width:100%">
+      <div v-if="results.rounds && results.rounds.length" class="overflow-x-auto">
+        <table class="border-collapse text-sm min-w-full">
           <thead>
             <tr>
-              <th style="text-align:left;padding:.25rem .5rem">Option</th>
-              <th v-for="(r, i) in results.rounds" :key="i" style="text-align:right;padding:.25rem .5rem">Round {{ i + 1 }}</th>
+              <th class="text-left px-2 py-1 text-stone-500 font-medium">Option</th>
+              <th v-for="(r, i) in results.rounds" :key="i" class="text-right px-2 py-1 text-stone-500 font-medium">Round {{ i + 1 }}</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="opt in rankedOptions" :key="opt" style="border-top:1px solid #eee">
-              <td style="padding:.25rem .5rem" :style="{ fontWeight: opt === results.winner ? 700 : 400 }">{{ opt }}</td>
-              <td v-for="(r, i) in results.rounds" :key="i" style="text-align:right;padding:.25rem .5rem">
+            <tr v-for="opt in rankedOptions" :key="opt" class="border-t border-stone-100">
+              <td class="px-2 py-1" :class="opt === results.winner ? 'font-bold text-stone-800' : 'text-stone-700'">{{ opt }}</td>
+              <td v-for="(r, i) in results.rounds" :key="i" class="text-right px-2 py-1">
                 <template v-if="opt in r.counts">
-                  <span :style="{ textDecoration: r.eliminated === opt ? 'line-through' : 'none', color: r.eliminated === opt ? '#a33' : 'inherit' }">
+                  <span :class="r.eliminated === opt ? 'line-through text-red-700' : 'text-stone-700'">
                     {{ r.counts[opt] }}
                   </span>
                 </template>
-                <span v-else style="color:#bbb">—</span>
+                <span v-else class="text-stone-300">—</span>
               </td>
             </tr>
-            <tr style="border-top:1px solid #eee;color:#666">
-              <td style="padding:.25rem .5rem">Exhausted ballots</td>
-              <td v-for="(r, i) in results.rounds" :key="i" style="text-align:right;padding:.25rem .5rem">
+            <tr class="border-t border-stone-100 text-stone-500">
+              <td class="px-2 py-1">Exhausted ballots</td>
+              <td v-for="(r, i) in results.rounds" :key="i" class="text-right px-2 py-1">
                 {{ results.totalVotes - r.activeBallots }}
               </td>
             </tr>
           </tbody>
         </table>
-        <p style="font-size:.85em;color:#666;margin:.4rem 0">
+        <p class="hint mt-2">
           Each round, the option with the fewest votes (struck through) is eliminated and its
           ballots move to their next-ranked choice. "Exhausted" ballots ranked no remaining option.
         </p>
-        <p v-for="(r, i) in tieRounds" :key="'t' + i" style="font-size:.85em;color:#a33;margin:.25rem 0">
+        <p v-for="(r, i) in tieRounds" :key="'t' + i" class="text-xs text-red-700 mt-1">
           Round {{ r.round }}: {{ r.tiedForLast.join(", ") }} tied for last — {{ r.eliminated }}
           was eliminated by option order, not by votes. Admins should review.
         </p>

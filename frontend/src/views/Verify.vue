@@ -1,48 +1,74 @@
 <template>
   <div class="card">
-    <h2>Verify a receipt</h2>
-    <p>Check that a saved receipt hash was actually counted. No login needed —
-       having the hash is itself the proof it's yours.</p>
-    <input v-model="pollId" placeholder="Poll ID" style="width:100%" />
-    <input v-model="hash" placeholder="Receipt hash" style="width:100%;margin-top:.5rem" />
-    <button style="margin-top:.5rem" @click="checkReceipt">Check receipt</button>
-    <div v-if="receiptResult" style="margin-top:.75rem">
-      <p v-if="receiptResult.found">
-        ✓ Found — this vote was for <strong>{{ formatChoice(receiptResult.choice) }}</strong>,
-        cast at {{ formatDbTime(receiptResult.castAt) }}.
-        <br />
-        <span v-if="receiptResult.current">This is the ballot's current (counted) answer.</span>
-        <span v-else style="color:#a33">
+    <h2 class="text-xl font-semibold mb-1">Verify a receipt</h2>
+    <p class="text-stone-600 mb-4">
+      Check that a saved receipt hash was actually counted. No login needed —
+      having the hash is itself the proof it's yours.
+    </p>
+    <div class="flex flex-col sm:flex-row gap-2">
+      <input class="field" v-model="pollId" placeholder="Poll ID" />
+      <input class="field" v-model="hash" placeholder="Receipt hash" />
+      <button class="btn-primary shrink-0" @click="checkReceipt">Check receipt</button>
+    </div>
+
+    <div v-if="receiptResult" class="mt-4 text-sm">
+      <p v-if="receiptResult.found" class="space-y-1">
+        <span class="block">
+          ✓ Found — this vote was for <strong>{{ formatChoice(receiptResult.choice) }}</strong>,
+          cast at {{ formatDbTime(receiptResult.castAt) }}.
+        </span>
+        <span class="block" v-if="receiptResult.current">This is the ballot's current (counted) answer.</span>
+        <span class="block text-red-700" v-else>
           This answer was later changed within the edit window — a newer receipt for the same
           ballot is the one that counts.
         </span>
-        <br />Chain integrity: {{ receiptResult.chain.valid ? "intact ✓" : "BROKEN — contact an admin" }}
+        <span class="block">
+          Chain integrity:
+          <span :class="receiptResult.chain.valid ? 'text-emerald-700 font-semibold' : 'text-red-700 font-semibold'">
+            {{ receiptResult.chain.valid ? "intact ✓" : "BROKEN — contact an admin" }}
+          </span>
+        </span>
       </p>
-      <p v-else>Not found for this poll — double check the poll ID and hash.</p>
+      <p v-else class="text-stone-500">Not found for this poll — double check the poll ID and hash.</p>
     </div>
-    <p v-if="receiptError" style="color:#a33;margin-top:.5rem">{{ receiptError }}</p>
+    <p v-if="receiptError" class="alert-error mt-3">{{ receiptError }}</p>
   </div>
 
   <div class="card">
-    <h3>Full recount ledger</h3>
-    <p>Once a poll is closed, anyone can view every vote's hash and choice
-       (never who cast it) to independently recount the results.</p>
-    <input v-model="resultsPollId" placeholder="Poll ID" style="width:100%" />
-    <button style="margin-top:.5rem" @click="loadResults">Load public results</button>
-    <div v-if="publicResults" style="margin-top:.75rem">
-      <p><strong>{{ publicResults.question }}</strong></p>
-      <PollResults :results="publicResults" />
-      <h4 style="margin:1rem 0 .25rem">Ledger</h4>
-      <table style="width:100%;margin-top:.5rem">
-        <tr><th style="text-align:left">Hash</th><th style="text-align:left">Choice</th><th style="text-align:left">Cast at</th></tr>
-        <tr v-for="v in publicResults.ledger" :key="v.hash">
-          <td><code style="font-size:.8em">{{ v.hash }}</code></td>
-          <td>{{ formatChoice(v.choice) }}</td>
-          <td>{{ formatDbTime(v.castAt) }}</td>
-        </tr>
-      </table>
+    <h3 class="text-lg font-semibold mb-1">Full recount ledger</h3>
+    <p class="text-stone-600 mb-4">
+      Once a poll is closed, anyone can view every vote's hash and choice
+      (never who cast it) to independently recount the results.
+    </p>
+    <div class="flex flex-col sm:flex-row gap-2">
+      <input class="field" v-model="resultsPollId" placeholder="Poll ID" />
+      <button class="btn-primary shrink-0" @click="loadResults">Load public results</button>
     </div>
-    <p v-if="resultsError" style="color:#a33;margin-top:.5rem">{{ resultsError }}</p>
+
+    <div v-if="publicResults" class="mt-4">
+      <p class="font-semibold text-stone-800 mb-2">{{ publicResults.question }}</p>
+      <PollResults :results="publicResults" />
+      <h4 class="font-semibold mt-5 mb-2">Ledger</h4>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="border-b border-stone-200 text-left text-stone-500">
+              <th class="py-1 pr-3 font-medium">Hash</th>
+              <th class="py-1 pr-3 font-medium">Choice</th>
+              <th class="py-1 font-medium">Cast at</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="v in publicResults.ledger" :key="v.hash" class="border-b border-stone-100">
+              <td class="py-1 pr-3"><code class="text-xs text-stone-500">{{ v.hash }}</code></td>
+              <td class="py-1 pr-3">{{ formatChoice(v.choice) }}</td>
+              <td class="py-1 text-stone-600">{{ formatDbTime(v.castAt) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p v-if="resultsError" class="alert-error mt-3">{{ resultsError }}</p>
   </div>
 </template>
 

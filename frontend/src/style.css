@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+
+  --color-brand-50: #fbf2f1;
+  --color-brand-100: #f4ded9;
+  --color-brand-200: #e6bdb5;
+  --color-brand-300: #d3948a;
+  --color-brand-400: #b96a5e;
+  --color-brand-500: #964e42;
+  --color-brand-600: #7a382e;
+  --color-brand-700: #6b1f1f;
+  --color-brand-800: #541a1a;
+  --color-brand-900: #431515;
+
+  --color-cream: #f7f5f2;
+  --color-cream-dark: #efeae3;
+}
+
+@layer base {
+  body {
+    background: var(--color-cream);
+    font-family: var(--font-sans);
+    color: #27201d;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    color: var(--color-brand-800);
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-white rounded-2xl border border-black/5 shadow-sm p-5 sm:p-6 mb-5;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2
+      text-sm font-semibold transition-colors cursor-pointer
+      disabled:opacity-50 disabled:cursor-not-allowed
+      bg-brand-700 text-white hover:bg-brand-800 shadow-sm;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2
+      text-sm font-semibold transition-colors cursor-pointer
+      disabled:opacity-50 disabled:cursor-not-allowed
+      bg-white text-brand-800 border border-brand-200 hover:bg-brand-50;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1
+      text-xs font-semibold transition-colors cursor-pointer
+      disabled:opacity-50 disabled:cursor-not-allowed
+      bg-transparent text-stone-600 border border-stone-200 hover:bg-stone-100;
+  }
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2
+      text-sm font-semibold transition-colors cursor-pointer
+      disabled:opacity-50 disabled:cursor-not-allowed
+      bg-white text-red-700 border border-red-200 hover:bg-red-50;
+  }
+
+  .field {
+    @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-800
+      placeholder:text-stone-400
+      focus:outline-none focus:ring-2 focus:ring-brand-300 focus:border-brand-400;
+  }
+  .field-label {
+    @apply block text-sm font-medium text-stone-700 mb-1;
+  }
+
+  .badge-open, .badge-upcoming, .badge-closed {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide;
+  }
+  .badge-open { @apply bg-emerald-100 text-emerald-800; }
+  .badge-upcoming { @apply bg-amber-100 text-amber-800; }
+  .badge-closed { @apply bg-stone-200 text-stone-600; }
+
+  .alert-error {
+    @apply rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700;
+  }
+  .alert-info {
+    @apply rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-600;
+  }
+  .alert-success {
+    @apply rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800;
+  }
+
+  .hint {
+    @apply text-xs text-stone-500;
+  }
+}

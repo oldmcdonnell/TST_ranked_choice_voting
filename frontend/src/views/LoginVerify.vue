@@ -1,9 +1,14 @@
 <template>
-  <div class="card">
-    <h2>Logging you in…</h2>
-    <p v-if="status === 'ok'">You're logged in. <router-link to="/polls">Go to polls</router-link></p>
-    <p v-else-if="status === 'error'">That link is invalid or expired — request a new one from the login page.</p>
-    <p v-else>Verifying…</p>
+  <div class="card max-w-md">
+    <h2 class="text-xl font-semibold mb-1">Logging you in…</h2>
+    <p v-if="status === 'ok'" class="alert-success">
+      You're logged in.
+      <router-link to="/polls" class="font-semibold underline">Go to polls</router-link>
+    </p>
+    <p v-else-if="status === 'error'" class="alert-error">
+      That link is invalid or expired — request a new one from the login page.
+    </p>
+    <p v-else class="text-stone-500">Verifying…</p>
   </div>
 </template>
 

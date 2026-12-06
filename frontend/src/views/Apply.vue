@@ -1,13 +1,21 @@
 <template>
-  <div class="card">
-    <h2>Apply for membership</h2>
-    <p>An admin will review your application before an account is created. This page's URL should stay unlisted.</p>
-    <form @submit.prevent="submit">
-      <div><input v-model="name" placeholder="Full name" required /></div>
-      <div style="margin-top:.5rem"><input v-model="email" type="email" placeholder="Email" required /></div>
-      <button style="margin-top:.75rem" type="submit">Submit application</button>
+  <div class="card max-w-md">
+    <h2 class="text-xl font-semibold mb-1">Apply for membership</h2>
+    <p class="text-stone-600 mb-4">
+      An admin will review your application before an account is created. This page's URL should stay unlisted.
+    </p>
+    <form @submit.prevent="submit" class="flex flex-col gap-3">
+      <div>
+        <label class="field-label">Full name</label>
+        <input class="field" v-model="name" placeholder="Full name" required />
+      </div>
+      <div>
+        <label class="field-label">Email</label>
+        <input class="field" v-model="email" type="email" placeholder="Email" required />
+      </div>
+      <button class="btn-primary self-start mt-1" type="submit">Submit application</button>
     </form>
-    <p v-if="sent">Thanks — your application was submitted.</p>
+    <p v-if="sent" class="alert-success mt-4">Thanks — your application was submitted.</p>
   </div>
 </template>
 

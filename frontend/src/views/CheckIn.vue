@@ -1,27 +1,34 @@
 <template>
   <div class="card">
-    <h2>Check-in map</h2>
-    <p>Opt-in only — turn visibility off any time.</p>
-    <label><input type="checkbox" v-model="visible" /> Show my location to other members</label>
-    <div style="margin-top:.5rem">
-      <label>
-        Region (optional — not used anywhere yet, just captured for later):
-        <select v-model="region" style="margin-left:.5rem">
-          <option value="">Not specified</option>
-          <option value="western">Western</option>
-          <option value="central">Central</option>
-          <option value="eastern">Eastern</option>
-        </select>
+    <h2 class="text-xl font-semibold mb-1">Check-in map</h2>
+    <p class="text-stone-600 mb-4">Opt-in only — turn visibility off any time.</p>
+
+    <label class="flex items-center gap-2 text-sm font-medium text-stone-700">
+      <input type="checkbox" v-model="visible" class="h-4 w-4 rounded border-stone-300 text-brand-700 focus:ring-brand-400" />
+      Show my location to other members
+    </label>
+
+    <div class="mt-3 max-w-xs">
+      <label class="field-label">
+        Region (optional — not used anywhere yet, just captured for later)
       </label>
+      <select v-model="region" class="field">
+        <option value="">Not specified</option>
+        <option value="western">Western</option>
+        <option value="central">Central</option>
+        <option value="eastern">Eastern</option>
+      </select>
     </div>
-    <div>
-      <button style="margin-top:.5rem" @click="useMyLocation">Use my current location</button>
-      <button style="margin-top:.5rem;margin-left:.5rem" @click="save">Save</button>
+
+    <div class="mt-4 flex gap-2 flex-wrap">
+      <button class="btn-secondary" @click="useMyLocation">Use my current location</button>
+      <button class="btn-primary" @click="save">Save</button>
     </div>
-    <p v-if="saved">Saved.</p>
+    <p v-if="saved" class="alert-success mt-3">Saved.</p>
   </div>
+
   <div class="card">
-    <div id="map" style="height:350px;border-radius:8px"></div>
+    <div id="map" class="h-[350px] rounded-xl overflow-hidden"></div>
   </div>
 </template>
 

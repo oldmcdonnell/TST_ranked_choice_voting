@@ -1,26 +1,43 @@
 <template>
-  <div class="shell">
-    <nav>
-      <router-link to="/">Home</router-link>
-      <router-link to="/checkin">Check-In Map</router-link>
-      <router-link to="/polls">Polls</router-link>
-      <router-link to="/verify">Verify a Vote</router-link>
-      <router-link to="/login">Member Login</router-link>
-      <router-link to="/admin">Admin</router-link>
-    </nav>
-    <main>
+  <div class="min-h-screen flex flex-col">
+    <header class="border-b border-black/5 bg-white/70 backdrop-blur sticky top-0 z-10">
+      <div class="max-w-3xl mx-auto px-4 sm:px-6 py-4">
+        <div class="flex items-center justify-between gap-4 flex-wrap">
+          <router-link to="/" class="font-serif text-xl font-bold text-brand-800 tracking-tight">
+            TST Kentucky
+          </router-link>
+          <nav class="flex items-center gap-1 flex-wrap text-sm">
+            <router-link
+              v-for="link in links"
+              :key="link.to"
+              :to="link.to"
+              class="rounded-md px-3 py-1.5 font-medium text-stone-600 hover:bg-brand-50 hover:text-brand-800 transition-colors"
+              exact-active-class="!bg-brand-700 !text-white"
+            >
+              {{ link.label }}
+            </router-link>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-3xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1">
       <router-view />
     </main>
+
+    <footer class="text-center text-xs text-stone-400 py-6">
+      TST Kentucky — member-only polling
+    </footer>
   </div>
 </template>
 
-<style>
-  body { margin: 0; font-family: system-ui, sans-serif; background: #f7f5f2; }
-  .shell { max-width: 760px; margin: 0 auto; padding: 1.5rem; }
-  nav { display: flex; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap; }
-  nav a { color: #333; text-decoration: none; font-weight: 600; }
-  nav a.router-link-exact-active { color: #6b1f1f; }
-  button { cursor: pointer; padding: .5rem 1rem; border-radius: 6px; border: 1px solid #ccc; background: white; }
-  input { padding: .4rem; border-radius: 4px; border: 1px solid #ccc; }
-  .card { background: white; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-</style>
+<script setup>
+const links = [
+  { to: "/", label: "Home" },
+  { to: "/checkin", label: "Check-In Map" },
+  { to: "/polls", label: "Polls" },
+  { to: "/verify", label: "Verify a Vote" },
+  { to: "/login", label: "Member Login" },
+  { to: "/admin", label: "Admin" },
+];
+</script>

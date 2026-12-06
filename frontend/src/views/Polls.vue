@@ -1,29 +1,31 @@
 <template>
   <!-- Shown when the poll list couldn't load (e.g. not logged in / session
        expired) — otherwise that failure would look like "no open polls". -->
-  <p v-if="loadError" style="color:#a33">{{ loadError }}</p>
+  <p v-if="loadError" class="alert-error mb-5">{{ loadError }}</p>
 
   <!-- One card per open poll. `polls` is filled by onMounted() at the bottom
        of the script, which calls GET /api/polls (backend/src/routes/polls.js). -->
   <div class="card" v-for="poll in polls" :key="poll.id">
     <!-- Poll header: question, optional description, required flag -->
-    <h3>{{ poll.question }}</h3>
-    <p v-if="poll.description" style="white-space:pre-wrap;color:#444">{{ poll.description }}</p>
-    <p v-if="poll.required" style="font-size:.85em;color:#a33">This vote is required.</p>
+    <div class="flex items-start justify-between gap-3 flex-wrap">
+      <h3 class="text-lg font-semibold">{{ poll.question }}</h3>
+      <span v-if="poll.required" class="badge-upcoming shrink-0">Required</span>
+    </div>
+    <p v-if="poll.description" class="whitespace-pre-wrap text-stone-600 mt-1">{{ poll.description }}</p>
     <!-- Voting window (opensAt / closesAt from GET /api/polls). The backend
          refuses ballots outside it and closes the poll itself at closesAt. -->
-    <p v-if="poll.closesAt" style="font-size:.85em;color:#666">
+    <p v-if="poll.closesAt" class="hint mt-2">
       Voting {{ poll.phase === "upcoming" ? "opens" : "opened" }} {{ formatTime(poll.opensAt) }}
       · closes {{ formatTime(poll.closesAt) }}
     </p>
     <!-- Links to any reference files the admin attached to this poll.
          URLs come from documentUrl() → GET /api/documents/:name
          (backend/src/routes/documents.js, requires login). -->
-    <div v-if="poll.documents && poll.documents.length" style="margin:.5rem 0">
-      <strong>Reference documents:</strong>
-      <ul style="margin:.25rem 0">
+    <div v-if="poll.documents && poll.documents.length" class="mt-3 text-sm">
+      <strong class="text-stone-700">Reference documents:</strong>
+      <ul class="list-disc list-inside mt-1 space-y-0.5">
         <li v-for="doc in poll.documents" :key="doc">
-          <a :href="documentUrl(doc)" target="_blank" rel="noopener">{{ doc }}</a>
+          <a :href="documentUrl(doc)" target="_blank" rel="noopener" class="text-brand-700 hover:underline">{{ doc }}</a>
         </li>
       </ul>
     </div>
@@ -32,12 +34,12 @@
          whether or not they've voted yet. `editable` is set by
          loadBallotState() on page load and by submitVote() after voting. -->
     <!-- Scheduled but not open yet: show the blurb/documents, no ballot. -->
-    <p v-if="poll.phase === 'upcoming'" style="font-weight:600">
+    <p v-if="poll.phase === 'upcoming'" class="font-semibold text-amber-700 mt-3">
       Voting hasn't opened yet — come back at {{ formatTime(poll.opensAt) }}.
     </p>
 
-    <div v-else-if="editable[poll.id] !== false">
-      <p v-if="hasVoted[poll.id]" style="color:#666;font-size:.9em">
+    <div v-else-if="editable[poll.id] !== false" class="mt-4 pt-4 border-t border-stone-100">
+      <p v-if="hasVoted[poll.id]" class="hint mb-2">
         You already voted — you can still change your answer until
         {{ formatTime(editableUntil[poll.id]) }}.
       </p>
@@ -48,23 +50,28 @@
            moveRank() / removeFromRanking() / addToRanking() in the script,
            which move options between rankedChosen and rankedAvailable. -->
       <template v-if="poll.votingMethod === 'ranked'">
-        <p style="font-size:.9em;color:#444">
+        <p class="text-sm text-stone-600 mb-2">
           Click options in your preferred order. You don't have to rank all of them.
         </p>
-        <ol style="padding-left:1.25rem" v-if="rankedChosen[poll.id] && rankedChosen[poll.id].length">
-          <li v-for="(opt, i) in rankedChosen[poll.id]" :key="opt" style="margin:.25rem 0">
-            {{ opt }}
-            <button @click="moveRank(poll.id, i, -1)" :disabled="i === 0" title="Move up">↑</button>
-            <button @click="moveRank(poll.id, i, 1)" :disabled="i === rankedChosen[poll.id].length - 1" title="Move down">↓</button>
-            <button @click="removeFromRanking(poll.id, opt)" title="Remove from ranking">✕</button>
+        <ol class="space-y-1.5 mb-2" v-if="rankedChosen[poll.id] && rankedChosen[poll.id].length">
+          <li
+            v-for="(opt, i) in rankedChosen[poll.id]"
+            :key="opt"
+            class="flex items-center gap-2 rounded-lg bg-brand-50 border border-brand-100 px-3 py-1.5 text-sm"
+          >
+            <span class="font-semibold text-brand-800 w-5 shrink-0">{{ i + 1 }}.</span>
+            <span class="flex-1 text-stone-800">{{ opt }}</span>
+            <button class="btn-ghost" @click="moveRank(poll.id, i, -1)" :disabled="i === 0" title="Move up">↑</button>
+            <button class="btn-ghost" @click="moveRank(poll.id, i, 1)" :disabled="i === rankedChosen[poll.id].length - 1" title="Move down">↓</button>
+            <button class="btn-ghost" @click="removeFromRanking(poll.id, opt)" title="Remove from ranking">✕</button>
           </li>
         </ol>
-        <div v-if="rankedAvailable[poll.id] && rankedAvailable[poll.id].length" style="margin-top:.5rem">
+        <div v-if="rankedAvailable[poll.id] && rankedAvailable[poll.id].length" class="flex flex-wrap gap-2">
           <button
             v-for="opt in rankedAvailable[poll.id]"
             :key="opt"
             @click="addToRanking(poll.id, opt)"
-            style="margin:0 .25rem .25rem 0"
+            class="btn-secondary"
           >
             + {{ opt }}
           </button>
@@ -73,8 +80,13 @@
 
       <!-- Single-choice ballot: plain radio buttons, bound to singleChoice -->
       <template v-else>
-        <label v-for="opt in poll.options" :key="opt" style="display:block;margin:.25rem 0">
-          <input type="radio" :name="poll.id" :value="opt" v-model="singleChoice[poll.id]" /> {{ opt }}
+        <label
+          v-for="opt in poll.options"
+          :key="opt"
+          class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-stone-700 hover:bg-stone-50 cursor-pointer"
+        >
+          <input type="radio" :name="poll.id" :value="opt" v-model="singleChoice[poll.id]" class="h-4 w-4 text-brand-700 focus:ring-brand-400" />
+          {{ opt }}
         </label>
       </template>
 
@@ -82,25 +94,25 @@
       <textarea
         v-model="comment[poll.id]"
         rows="2"
-        style="width:100%;margin-top:.5rem"
+        class="field mt-3"
         maxlength="500"
         placeholder="Optional comment with your vote — don't include anything that identifies you"
       ></textarea>
 
       <!-- Submit (first time) or Update (re-vote within the edit window).
            Calls submitVote() — see the script for the token flow. -->
-      <button style="margin-top:.5rem" @click="submitVote(poll)">
+      <button class="btn-primary mt-3" @click="submitVote(poll)">
         {{ hasVoted[poll.id] ? "Update vote" : "Submit vote" }}
       </button>
-      <p v-if="errors[poll.id]" style="color:#a33;margin-top:.5rem">{{ errors[poll.id] }}</p>
+      <p v-if="errors[poll.id]" class="alert-error mt-3">{{ errors[poll.id] }}</p>
 
       <!-- After voting: the receipt hash proves the vote is in the tally,
            and can be emailed to the member for safekeeping. The hash comes
            back from submitVote(); the button calls emailReceipt(). -->
-      <div v-if="hasVoted[poll.id]" style="margin-top:.5rem">
-        Receipt hash: <code>{{ receiptHashes[poll.id] }}</code>
+      <div v-if="hasVoted[poll.id]" class="mt-3 text-sm">
+        Receipt hash: <code class="text-xs bg-stone-100 rounded px-1.5 py-0.5">{{ receiptHashes[poll.id] }}</code>
         <br />
-        <button style="margin-top:.5rem" @click="emailReceipt(poll)" :disabled="emailSent[poll.id]">
+        <button class="btn-secondary mt-2" @click="emailReceipt(poll)" :disabled="emailSent[poll.id]">
           {{ emailSent[poll.id] ? "Receipt emailed ✓" : "Email me this receipt" }}
         </button>
       </div>
@@ -108,19 +120,19 @@
 
     <!-- Locked/final state: voted, and the edit window has closed.
          formatChoice() renders the saved answer restored by loadBallotState(). -->
-    <div v-else>
+    <div v-else class="mt-4 pt-4 border-t border-stone-100 text-sm text-stone-600">
       <p>
-        Your final answer: <strong>{{ formatChoice(poll) }}</strong>
+        Your final answer: <strong class="text-stone-800">{{ formatChoice(poll) }}</strong>
         <br />This proves your vote was tallied, without revealing which option you picked to anyone else.
-        <br />Receipt hash: <code>{{ receiptHashes[poll.id] }}</code>
+        <br />Receipt hash: <code class="text-xs bg-stone-100 rounded px-1.5 py-0.5">{{ receiptHashes[poll.id] }}</code>
         <br />The edit window has closed — this is locked in.
       </p>
-      <button @click="emailReceipt(poll)" :disabled="emailSent[poll.id]">
+      <button class="btn-secondary mt-3" @click="emailReceipt(poll)" :disabled="emailSent[poll.id]">
         {{ emailSent[poll.id] ? "Receipt emailed ✓" : "Email me this receipt" }}
       </button>
     </div>
   </div>
-  <p v-if="!loadError && polls.length === 0">No open polls right now.</p>
+  <p v-if="!loadError && polls.length === 0" class="text-stone-500">No open polls right now.</p>
 </template>
 
 <script setup>

@@ -1,138 +1,147 @@
 <template>
   <div class="card">
-    <h2>Admin</h2>
-    <p style="color:#a33">
+    <h2 class="text-xl font-semibold mb-1">Admin</h2>
+    <p class="alert-error mb-3">
       Stub auth only — this key input is a placeholder for the real FIDO2/YubiKey
       login that should gate this whole page before go-live.
     </p>
-    <input v-model="adminKey" placeholder="admin key" />
-    <button @click="loadApplicants">Load pending applicants</button>
-    <p v-if="errorMessage" style="color:#a33;margin-top:.5rem">{{ errorMessage }}</p>
+    <div class="flex flex-col sm:flex-row gap-2">
+      <input class="field" v-model="adminKey" placeholder="admin key" />
+      <button class="btn-primary shrink-0" @click="loadApplicants">Load pending applicants</button>
+    </div>
+    <p v-if="errorMessage" class="alert-error mt-3">{{ errorMessage }}</p>
   </div>
 
-  <div class="card" v-for="a in applicants" :key="a.id">
-    <strong>{{ a.name }}</strong> — {{ a.email }}
-    <div style="margin-top:.5rem">
-      <button @click="approve(a.id)">Approve</button>
-      <button style="margin-left:.5rem" @click="deny(a.id)">Deny</button>
+  <div class="card flex items-center justify-between gap-3 flex-wrap" v-for="a in applicants" :key="a.id">
+    <div>
+      <strong class="text-stone-800">{{ a.name }}</strong>
+      <span class="text-stone-500"> — {{ a.email }}</span>
+    </div>
+    <div class="flex gap-2">
+      <button class="btn-secondary" @click="approve(a.id)">Approve</button>
+      <button class="btn-danger" @click="deny(a.id)">Deny</button>
     </div>
   </div>
 
   <div class="card">
-    <h3>Invite congregation to vote</h3>
-    <p>Paste emails (one per line, or comma-separated). Each person confirms their own email before they can vote.</p>
-    <label style="display:block;margin-bottom:.5rem">
-      Invite for vote:
-      <select v-model="invitePollId" style="margin-left:.5rem">
+    <h3 class="text-lg font-semibold mb-1">Invite congregation to vote</h3>
+    <p class="text-stone-600 mb-3">Paste emails (one per line, or comma-separated). Each person confirms their own email before they can vote.</p>
+    <div class="mb-2">
+      <label class="field-label">Invite for vote</label>
+      <select v-model="invitePollId" class="field sm:max-w-md">
         <option value="">— general membership (link valid 30 days) —</option>
         <option v-for="p in invitablePolls" :key="p.id" :value="p.id">
           {{ p.question }} (closes {{ formatTime(p.closesAt) }})
         </option>
       </select>
-    </label>
-    <p v-if="invitePollId" style="font-size:.85em;color:#666;margin:.25rem 0 .5rem">
+    </div>
+    <p v-if="invitePollId" class="hint mb-2">
       Invite links will stop working when this poll closes, and the email names the poll and its voting window.
     </p>
-    <textarea v-model="invitesRaw" rows="5" style="width:100%" placeholder="jane@example.com&#10;john@example.com"></textarea>
-    <button style="margin-top:.5rem" @click="sendInvitations">Send invitations</button>
-    <div v-if="inviteResults.length" style="margin-top:.75rem">
-      <div v-for="r in inviteResults" :key="r.email">{{ r.email }} — {{ r.status }}</div>
+    <textarea v-model="invitesRaw" rows="5" class="field" placeholder="jane@example.com&#10;john@example.com"></textarea>
+    <button class="btn-primary mt-3" @click="sendInvitations">Send invitations</button>
+    <div v-if="inviteResults.length" class="mt-3 text-sm space-y-0.5">
+      <div v-for="r in inviteResults" :key="r.email" class="text-stone-600">{{ r.email }} — {{ r.status }}</div>
     </div>
 
-    <button style="margin-top:1rem" @click="loadInvitations">Refresh invitation list</button>
-    <table v-if="invitations.length" style="margin-top:.5rem; width:100%">
-      <tr v-for="inv in invitations" :key="inv.id">
-        <td>{{ inv.email }}</td>
-        <td>{{ inv.status }}</td>
-        <td>{{ inv.invited_at }}</td>
-      </tr>
-    </table>
+    <button class="btn-ghost mt-4" @click="loadInvitations">Refresh invitation list</button>
+    <div v-if="invitations.length" class="overflow-x-auto mt-2">
+      <table class="w-full text-sm">
+        <tr v-for="inv in invitations" :key="inv.id" class="border-b border-stone-100">
+          <td class="py-1 pr-3">{{ inv.email }}</td>
+          <td class="py-1 pr-3 text-stone-600">{{ inv.status }}</td>
+          <td class="py-1 text-stone-500">{{ inv.invited_at }}</td>
+        </tr>
+      </table>
+    </div>
   </div>
 
   <div class="card">
-    <h3>Polls</h3>
-    <button @click="loadPolls">Refresh poll list</button>
-    <p v-if="!adminPolls.length" style="font-size:.9em;color:#666">No polls loaded yet.</p>
-    <div v-for="p in adminPolls" :key="p.id" style="border-top:1px solid #eee;margin-top:.75rem;padding-top:.75rem">
-      <div style="display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap">
-        <strong>{{ p.question }}</strong>
-        <span :style="{ color: phaseColor(p.phase), fontWeight: 600, textTransform: 'uppercase', fontSize: '.8em' }">{{ p.phase }}</span>
+    <div class="flex items-center justify-between gap-3 flex-wrap mb-1">
+      <h3 class="text-lg font-semibold">Polls</h3>
+      <button class="btn-ghost" @click="loadPolls">Refresh poll list</button>
+    </div>
+    <p v-if="!adminPolls.length" class="text-stone-500 text-sm">No polls loaded yet.</p>
+    <div v-for="p in adminPolls" :key="p.id" class="border-t border-stone-100 mt-3 pt-3 first:border-t-0 first:mt-1 first:pt-0">
+      <div class="flex justify-between gap-2 flex-wrap">
+        <strong class="text-stone-800">{{ p.question }}</strong>
+        <span :class="phaseBadgeClass(p.phase)">{{ p.phase }}</span>
       </div>
-      <div style="font-size:.85em;color:#666">
+      <div class="text-sm text-stone-500 mt-1">
         {{ p.votingMethod === "ranked" ? "Ranked choice" : "Single choice" }}{{ p.required ? " · required" : "" }}
         · {{ p.participants }} {{ p.participants === 1 ? "member has" : "members have" }} voted
         <br />Opens {{ formatTime(p.opensAt) || "immediately" }} · closes {{ formatTime(p.closesAt) || "when closed manually" }}
-        <br />Poll ID: <code>{{ p.id }}</code>
+        <br />Poll ID: <code class="text-xs bg-stone-100 rounded px-1.5 py-0.5">{{ p.id }}</code>
       </div>
-      <div style="margin-top:.5rem">
-        <button @click="toggleResults(p)">{{ pollResults[p.id] ? "Hide results" : "View results" }}</button>
-        <button v-if="p.phase !== 'closed'" style="margin-left:.5rem" @click="closePoll(p)">Close poll now</button>
+      <div class="mt-2 flex gap-2">
+        <button class="btn-secondary" @click="toggleResults(p)">{{ pollResults[p.id] ? "Hide results" : "View results" }}</button>
+        <button v-if="p.phase !== 'closed'" class="btn-danger" @click="closePoll(p)">Close poll now</button>
       </div>
-      <PollResults v-if="pollResults[p.id]" :results="pollResults[p.id]" style="margin-top:.5rem" />
+      <PollResults v-if="pollResults[p.id]" :results="pollResults[p.id]" class="mt-3" />
     </div>
   </div>
 
   <div class="card">
-    <h3>Open a new poll</h3>
-    <input v-model="question" placeholder="Question" style="width:100%" />
+    <h3 class="text-lg font-semibold mb-3">Open a new poll</h3>
+    <input class="field" v-model="question" placeholder="Question" />
     <textarea
       v-model="description"
       rows="3"
-      style="width:100%;margin-top:.5rem"
+      class="field mt-2"
       placeholder="Optional blurb: give voters context on what's being decided"
     ></textarea>
 
-    <div style="margin-top:.5rem">
-      <label style="margin-right:1rem">
-        <input type="radio" value="single" v-model="votingMethod" /> Single choice (use this for Yes/No too)
+    <div class="flex gap-4 mt-3 text-sm">
+      <label class="flex items-center gap-1.5">
+        <input type="radio" value="single" v-model="votingMethod" class="text-brand-700 focus:ring-brand-400" /> Single choice (use this for Yes/No too)
       </label>
-      <label>
-        <input type="radio" value="ranked" v-model="votingMethod" /> Ranked choice
+      <label class="flex items-center gap-1.5">
+        <input type="radio" value="ranked" v-model="votingMethod" class="text-brand-700 focus:ring-brand-400" /> Ranked choice
       </label>
     </div>
-    <label style="display:block;margin-top:.5rem">
-      <input type="checkbox" v-model="required" /> Required (counts toward the missed-vote rule)
+    <label class="flex items-center gap-1.5 mt-2 text-sm">
+      <input type="checkbox" v-model="required" class="rounded text-brand-700 focus:ring-brand-400" /> Required (counts toward the missed-vote rule)
     </label>
 
-    <div style="margin-top:.5rem;display:flex;gap:1rem;flex-wrap:wrap">
-      <label>
-        Voting opens
-        <input type="datetime-local" v-model="opensAt" style="display:block" />
-        <span style="font-size:.8em;color:#666">Leave blank to open immediately</span>
+    <div class="mt-3 flex gap-4 flex-wrap">
+      <label class="text-sm">
+        <span class="field-label">Voting opens</span>
+        <input type="datetime-local" v-model="opensAt" class="field" />
+        <span class="hint block mt-1">Leave blank to open immediately</span>
       </label>
-      <label>
-        Voting closes (required)
-        <input type="datetime-local" v-model="closesAt" style="display:block" />
-        <span style="font-size:.8em;color:#666">The poll closes itself at this time</span>
+      <label class="text-sm">
+        <span class="field-label">Voting closes (required)</span>
+        <input type="datetime-local" v-model="closesAt" class="field" />
+        <span class="hint block mt-1">The poll closes itself at this time</span>
       </label>
     </div>
 
-    <div v-for="(opt, i) in options" :key="i" style="margin-top:.5rem;display:flex;gap:.5rem">
-      <input v-model="options[i]" :placeholder="`Option ${i + 1}`" style="flex:1" />
-      <button @click="removeOption(i)" :disabled="options.length <= 2" title="Remove option">✕</button>
+    <div v-for="(opt, i) in options" :key="i" class="mt-2 flex gap-2">
+      <input class="field" v-model="options[i]" :placeholder="`Option ${i + 1}`" />
+      <button class="btn-ghost shrink-0" @click="removeOption(i)" :disabled="options.length <= 2" title="Remove option">✕</button>
     </div>
-    <button style="margin-top:.5rem" @click="addOption">Add option</button>
+    <button class="btn-ghost mt-2" @click="addOption">Add option</button>
 
-    <div style="margin-top:.75rem">
-      <strong>Reference documents</strong>
-      <p style="margin:.25rem 0;font-size:.9em;color:#666">
+    <div class="mt-4 border-t border-stone-100 pt-3">
+      <strong class="text-stone-700">Reference documents</strong>
+      <p class="hint mt-1 mb-2">
         Stubbed: drop files into <code>backend/data/documents/</code>, then refresh the list
         and check the ones voters should see for this poll.
       </p>
-      <button @click="loadDocuments">Refresh document list</button>
-      <div v-if="availableDocuments.length" style="margin-top:.5rem">
-        <label v-for="doc in availableDocuments" :key="doc" style="display:block">
-          <input type="checkbox" :value="doc" v-model="selectedDocuments" /> {{ doc }}
+      <button class="btn-ghost" @click="loadDocuments">Refresh document list</button>
+      <div v-if="availableDocuments.length" class="mt-2 space-y-1">
+        <label v-for="doc in availableDocuments" :key="doc" class="flex items-center gap-1.5 text-sm">
+          <input type="checkbox" :value="doc" v-model="selectedDocuments" class="rounded text-brand-700 focus:ring-brand-400" /> {{ doc }}
         </label>
       </div>
-      <p v-else style="font-size:.9em;color:#666">No documents in the folder yet.</p>
+      <p v-else class="hint mt-1">No documents in the folder yet.</p>
     </div>
 
     <div>
       <!-- Disabled while a create request is in flight, so a double-click
            can't fire a second request (the idempotency key below is the
            backstop if one gets through anyway). -->
-      <button style="margin-top:.5rem" @click="createPoll" :disabled="creatingPoll">
+      <button class="btn-primary mt-4" @click="createPoll" :disabled="creatingPoll">
         {{ creatingPoll ? "Creating…" : "Create poll" }}
       </button>
     </div>
@@ -174,8 +183,8 @@ const invitablePolls = computed(() => adminPolls.value.filter(p => p.phase !== "
 function formatTime(iso) {
   return iso ? new Date(iso).toLocaleString() : "";
 }
-function phaseColor(phase) {
-  return phase === "open" ? "#2a7a2a" : phase === "upcoming" ? "#a66b00" : "#666";
+function phaseBadgeClass(phase) {
+  return phase === "open" ? "badge-open" : phase === "upcoming" ? "badge-upcoming" : "badge-closed";
 }
 // datetime-local gives "YYYY-MM-DDTHH:MM" with no zone; new Date() reads it
 // as the admin's local time, and toISOString() sends it to the backend as UTC.
