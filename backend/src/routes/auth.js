@@ -13,12 +13,18 @@ export default async function authRoutes(app) {
       .prepare("SELECT * FROM members WHERE email = ? AND active = 1")
       .get(email.toLowerCase().trim());
 
-    // Always return the same response whether or not the email matches,
-    // so this endpoint can't be used to enumerate members.
+    // Always return the same response whether or not the email matches (and
+    // regardless of whether the send itself succeeds) — this endpoint must
+    // never reveal, via its status code or body, whether an address is a
+    // member or whether mail is configured.
     if (member) {
       const token = issueLoginToken(member.id);
       const link = `${process.env.FRONTEND_URL}/login/verify?token=${token}`;
-      await sendMail(member.email, "Your TST KY login link", `Click to log in: ${link}\n\nExpires in 15 minutes.`);
+      try {
+        await sendMail(member.email, "Your TST KY login link", `Click to log in: ${link}\n\nExpires in 15 minutes.`);
+      } catch (err) {
+        req.log.error({ err }, "failed to send a login-link email");
+      }
     }
     return { ok: true };
   });

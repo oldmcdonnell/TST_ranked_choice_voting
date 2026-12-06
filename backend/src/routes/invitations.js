@@ -68,8 +68,16 @@ export default async function invitationRoutes(app) {
           `Voting opens ${formatForEmail(poll.opens_at || poll.created_at)} and closes ${formatForEmail(poll.closes_at)}.\n\n` +
           `Confirm your invitation here: ${link}\n\nThis link stops working when voting closes.`
         : `You've been invited to join TST Kentucky's voting roll.\n\nConfirm here: ${link}\n\nThis link expires in 30 days.`;
-      await sendMail(email, "Confirm your invitation to vote — TST Kentucky", body);
-      results.push({ email, status: "sent", linkExpiresAt });
+      try {
+        await sendMail(email, "Confirm your invitation to vote — TST Kentucky", body);
+        results.push({ email, status: "sent", linkExpiresAt });
+      } catch (err) {
+        // One failed send (e.g. mail not configured) must not abort the
+        // whole batch — the invitation row above is already written, so
+        // the admin can tell this one specifically needs a retry.
+        app.log.error({ err, email }, "failed to send an invitation email");
+        results.push({ email, status: "send-failed" });
+      }
     }
 
     return { ok: true, results };
