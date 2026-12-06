@@ -113,6 +113,50 @@ test("a retried create (same Idempotency-Key) does not re-email members", async 
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM login_tokens WHERE member_id = ?").get(member).n, 1);
 });
 
+test("poll creation reports how many notification emails sent (never silently swallowed)", async () => {
+  createMember();
+  createMember();
+  const res = await app.inject({
+    method: "POST", url: "/api/admin/polls", headers: ADMIN,
+    payload: { question: "Counted?", options: ["Yes", "No"], closesAt: inMinutes(60) },
+  });
+  const { notified } = res.json();
+  assert.ok(notified.sent >= 2);
+  assert.equal(notified.failed, 0);
+});
+
+test("a replayed (idempotent) create reports no re-notification", async () => {
+  createMember();
+  const send = () => app.inject({
+    method: "POST", url: "/api/admin/polls",
+    headers: { ...ADMIN, "idempotency-key": "notified-null-on-replay" },
+    payload: { question: "Replay notified?", options: ["Yes", "No"], closesAt: inMinutes(60) },
+  });
+  const first = (await send()).json();
+  const second = (await send()).json();
+  assert.ok(first.notified.sent >= 1);
+  assert.equal(second.notified, null);
+});
+
+test("resending notifications only reaches members currently active, and refuses on a closed poll", async () => {
+  const active = createMember({ email: "resend-active@test.local" });
+  const removed = createMember({ email: "resend-removed@test.local" }); // active at creation, so still snapshotted as eligible below
+  const pollId = await createPoll(); // this already emails both active and removed once, while removed is still active
+  db.prepare("UPDATE members SET active = 0 WHERE id = ?").run(removed);
+  const beforeActive = db.prepare("SELECT COUNT(*) AS n FROM login_tokens WHERE member_id = ?").get(active).n;
+  const beforeRemoved = db.prepare("SELECT COUNT(*) AS n FROM login_tokens WHERE member_id = ?").get(removed).n;
+
+  const res = await app.inject({ method: "POST", url: `/api/admin/polls/${pollId}/notify`, headers: ADMIN });
+  assert.equal(res.statusCode, 200, res.body);
+  assert.ok(res.json().notified.sent >= 1); // this poll's eligible snapshot may include active members from earlier tests too
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM login_tokens WHERE member_id = ?").get(active).n, beforeActive + 1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM login_tokens WHERE member_id = ?").get(removed).n, beforeRemoved); // no new token for a now-inactive member
+
+  await app.inject({ method: "POST", url: `/api/admin/polls/${pollId}/close`, headers: ADMIN });
+  const closedRes = await app.inject({ method: "POST", url: `/api/admin/polls/${pollId}/notify`, headers: ADMIN });
+  assert.equal(closedRes.statusCode, 400);
+});
+
 // --- listing & phases ------------------------------------------------------
 
 test("listing polls requires login", async () => {

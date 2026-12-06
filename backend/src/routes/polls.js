@@ -193,6 +193,29 @@ export default async function pollRoutes(app) {
     autoClosePastDuePolls();
   });
 
+  // Emails every member in `recipients` ([{id, email}]) that `question` is
+  // open to vote on, each with their own one-click login link valid until
+  // `closes`. One broken inbox/bad address shouldn't stop the rest from
+  // being notified (Promise.allSettled), but failures are logged and
+  // counted rather than silently swallowed — the caller surfaces
+  // { sent, failed } to the admin instead of a bare "success".
+  async function notifyEligibleMembers(question, recipients, opens, closes) {
+    const ttlMinutes = Math.max(1, Math.floor((closes.getTime() - Date.now()) / 60_000));
+    const windowText = `Voting opens ${formatForEmail(opens.toISOString())} and closes ${formatForEmail(closes.toISOString())}.`;
+    const results = await Promise.allSettled(recipients.map(m => {
+      const token = issueLoginToken(m.id, ttlMinutes);
+      const link = `${process.env.FRONTEND_URL}/login/verify?token=${token}`;
+      return sendMail(
+        m.email,
+        `New vote open — ${question}`,
+        `TST Kentucky has opened a new vote:\n\n  ${question}\n\n${windowText}\n\nLog in to vote: ${link}\n\nThis link works until voting closes.`
+      );
+    }));
+    const failed = results.filter(r => r.status === "rejected");
+    for (const r of failed) app.log.error({ err: r.reason }, "failed to send a vote-notification email");
+    return { sent: recipients.length - failed.length, failed: failed.length };
+  }
+
   // Admin: open a new poll — single-choice (incl. Yes/No) or ranked-choice,
   // optionally marked "required" for the missed-vote count. Snapshots the
   // currently-active membership into poll_eligible_members in the same
@@ -246,25 +269,44 @@ export default async function pollRoutes(app) {
       return { ok: true, id };
     });
 
-    // Notify every member on file that voting is open, each with their own
-    // one-click login link (valid until this poll closes) — same mechanism
-    // as a poll-tied invitation (routes/invitations.js), just sent to the
-    // whole active roster instead of a pasted list.
+    // Notify every member on file that voting is open — same mechanism as a
+    // poll-tied invitation (routes/invitations.js), just sent to the whole
+    // active roster instead of a pasted list. Skipped on a replayed
+    // idempotent response (newlyEligible stays null), so a retried create
+    // never double-notifies.
+    let notified = null;
     if (newlyEligible && newlyEligible.length) {
-      const ttlMinutes = Math.max(1, Math.floor((closes.getTime() - Date.now()) / 60_000));
-      const windowText = `Voting opens ${formatForEmail(opens.toISOString())} and closes ${formatForEmail(closes.toISOString())}.`;
-      await Promise.allSettled(newlyEligible.map(m => {
-        const token = issueLoginToken(m.id, ttlMinutes);
-        const link = `${process.env.FRONTEND_URL}/login/verify?token=${token}`;
-        return sendMail(
-          m.email,
-          `New vote open — ${question}`,
-          `TST Kentucky has opened a new vote:\n\n  ${question}\n\n${windowText}\n\nLog in to vote: ${link}\n\nThis link works until voting closes.`
-        );
-      }));
+      notified = await notifyEligibleMembers(question, newlyEligible, opens, closes);
     }
 
-    return result;
+    return { ...result, notified };
+  });
+
+  // Admin: re-send the "voting is open" notification for an existing poll,
+  // to every member who is active right now (not necessarily the exact
+  // same set as the original eligibility snapshot, which is fixed for
+  // missed-vote accounting — see poll_eligible_members in schema.sql).
+  // This is the retry path for the "poll created, but some/all
+  // notifications failed to send" case; it re-sends to everyone currently
+  // eligible, including anyone already successfully notified, since
+  // per-recipient delivery status isn't tracked.
+  app.post("/api/admin/polls/:id/notify", { preHandler: requireAdminStub }, async (req, reply) => {
+    const poll = db.prepare("SELECT * FROM polls WHERE id = ?").get(req.params.id);
+    if (!poll) return reply.code(404).send({ error: "poll not found" });
+    if (pollPhase(poll) === "closed") return reply.code(400).send({ error: "this poll is already closed" });
+
+    const recipients = db
+      .prepare(
+        `SELECT m.id, m.email FROM poll_eligible_members pe
+         JOIN members m ON m.id = pe.member_id
+         WHERE pe.poll_id = ? AND m.active = 1`
+      )
+      .all(poll.id);
+
+    const closes = parseDbTime(poll.closes_at);
+    const opens = parseDbTime(poll.opens_at) || new Date(poll.created_at);
+    const notified = await notifyEligibleMembers(poll.question, recipients, opens, closes);
+    return { ok: true, notified };
   });
 
   // Anyone logged in (including members who joined after the poll was

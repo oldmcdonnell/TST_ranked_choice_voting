@@ -101,8 +101,9 @@
         <br />Opens {{ formatTime(p.opensAt) || "immediately" }} · closes {{ formatTime(p.closesAt) || "when closed manually" }}
         <br />Poll ID: <code class="text-xs bg-stone-100 rounded px-1.5 py-0.5">{{ p.id }}</code>
       </div>
-      <div class="mt-2 flex gap-2">
+      <div class="mt-2 flex gap-2 flex-wrap">
         <button class="btn-secondary" @click="toggleResults(p)">{{ pollResults[p.id] ? "Hide results" : "View results" }}</button>
+        <button v-if="p.phase !== 'closed'" class="btn-secondary" @click="resendNotifications(p)">Resend notifications</button>
         <button v-if="p.phase !== 'closed'" class="btn-danger" @click="closePoll(p)">Close poll now</button>
       </div>
       <PollResults v-if="pollResults[p.id]" :results="pollResults[p.id]" class="mt-3" />
@@ -258,6 +259,26 @@ async function closePoll(p) {
     friendlyError(err);
   }
 }
+// Retry path for "some/all of the original notification emails failed" —
+// re-sends to everyone currently eligible and active, including anyone
+// already successfully notified (per-recipient delivery isn't tracked).
+async function resendNotifications(p) {
+  errorMessage.value = "";
+  try {
+    const { notified } = await api.adminNotifyPoll(adminKey.value, p.id);
+    if (!notified) {
+      alert("No active members to notify.");
+    } else {
+      alert(
+        notified.failed > 0
+          ? `${notified.sent} sent, ${notified.failed} still failed.`
+          : `Notified ${notified.sent} member${notified.sent === 1 ? "" : "s"}.`
+      );
+    }
+  } catch (err) {
+    friendlyError(err);
+  }
+}
 
 // One Idempotency-Key per poll draft: reused for every click/retry until the
 // poll is actually created, then replaced so the next poll gets a fresh one.
@@ -379,7 +400,7 @@ async function createPoll() {
       errorMessage.value = "Set when voting closes.";
       return;
     }
-    await api.adminCreatePoll(
+    const res = await api.adminCreatePoll(
       adminKey.value,
       pollIdempotencyKey.value,
       question.value.trim(),
@@ -402,7 +423,18 @@ async function createPoll() {
     await loadPolls();
     // Poll exists now — the next draft needs its own key
     pollIdempotencyKey.value = newPollKey();
-    alert("Vote created — members are being emailed now.");
+    // notified is null when there was no one to email (no active members
+    // yet) — not an error, just nothing to report.
+    if (!res.notified) {
+      alert("Vote created — no active members to email yet.");
+    } else {
+      const { sent, failed } = res.notified;
+      alert(
+        failed > 0
+          ? `Vote created, but ${failed} of ${sent + failed} notification emails failed to send. Use "Resend notifications" on this vote below once that's sorted out.`
+          : `Vote created — ${sent} member${sent === 1 ? "" : "s"} emailed.`
+      );
+    }
   } catch (err) {
     // Keep the same key: retrying this draft after a failure (e.g. the
     // response was lost but the poll was created) must not duplicate it.

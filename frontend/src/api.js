@@ -172,6 +172,14 @@ export const api = {
   adminPollResults: (adminKey, id) =>
     request(`/api/admin/polls/${id}/results`, { headers: { "x-admin-key": adminKey } }),
 
+  /*- Connects to POST /api/admin/polls/:id/notify (routes/polls.js). Resends
+      the "voting is open" email to every currently-active eligible member —
+      the retry path for when some/all of the original notifications failed
+      to send (e.g. email not configured, or a transient send error).
+      Returns { notified: { sent, failed } }. */
+  adminNotifyPoll: (adminKey, id) =>
+    request(`/api/admin/polls/${id}/notify`, { method: "POST", headers: { "x-admin-key": adminKey } }),
+
   /*- Connects to POST /api/admin/polls/:id/close (routes/polls.js). Closes
       voting early and returns the final tally. (Polls also close on their
       own once closesAt passes.) */
