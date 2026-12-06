@@ -89,6 +89,30 @@ test("the eligible-member snapshot is taken at creation and only includes active
   assert.ok(!eligible.includes(lateJoiner));
 });
 
+test("creating a poll emails every active member a login link, but not inactive members", async () => {
+  const active = createMember({ email: "active-notify@test.local" });
+  const inactive = createMember({ email: "inactive-notify@test.local", active: 0 });
+  const before = db.prepare("SELECT COUNT(*) AS n FROM login_tokens WHERE member_id = ?").get(active).n;
+
+  await createPoll();
+
+  const tokens = db.prepare("SELECT * FROM login_tokens WHERE member_id = ?").all(active);
+  assert.equal(tokens.length, before + 1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM login_tokens WHERE member_id = ?").get(inactive).n, 0);
+});
+
+test("a retried create (same Idempotency-Key) does not re-email members", async () => {
+  const member = createMember({ email: "no-double-email@test.local" });
+  const send = () => app.inject({
+    method: "POST", url: "/api/admin/polls",
+    headers: { ...ADMIN, "idempotency-key": "notify-once" },
+    payload: { question: "Only email once?", options: ["Yes", "No"], closesAt: inMinutes(60) },
+  });
+  await send();
+  await send();
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM login_tokens WHERE member_id = ?").get(member).n, 1);
+});
+
 // --- listing & phases ------------------------------------------------------
 
 test("listing polls requires login", async () => {

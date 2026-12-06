@@ -4,19 +4,9 @@ import { sendMail } from "../lib/mailer.js";
 import { requireAdminStub } from "./admin-auth.js";
 import { createSession, sessionCookieOptions } from "../lib/sessions.js";
 import { autoClosePastDuePolls, pollPhase } from "./polls.js";
+import { formatForEmail } from "../lib/time.js";
 
 const INVITE_TTL_MINUTES = 60 * 24 * 30; // 30 days to confirm (when not tied to a poll)
-
-// Timezone used when writing dates into invitation emails. Kentucky is
-// mostly Eastern; set POLL_TIMEZONE=America/Chicago for a Central audience.
-const POLL_TIMEZONE = process.env.POLL_TIMEZONE || "America/New_York";
-function formatForEmail(iso) {
-  return new Date(iso).toLocaleString("en-US", {
-    timeZone: POLL_TIMEZONE,
-    weekday: "short", month: "short", day: "numeric", year: "numeric",
-    hour: "numeric", minute: "2-digit", timeZoneName: "short",
-  });
-}
 
 export default async function invitationRoutes(app) {
   // Admin: paste/upload a batch of congregation emails. Re-running with the

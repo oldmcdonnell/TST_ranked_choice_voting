@@ -48,8 +48,12 @@
   </div>
 
   <div class="card">
-    <h3 class="text-lg font-semibold mb-1">Invite congregation to vote</h3>
-    <p class="text-stone-600 mb-3">Paste emails (one per line, or comma-separated). Each person confirms their own email before they can vote.</p>
+    <h3 class="text-lg font-semibold mb-1">Invite new people</h3>
+    <p class="text-stone-600 mb-3">
+      For onboarding only — existing members are emailed automatically whenever a vote opens.
+      Paste emails here (one per line, or comma-separated) to bring new people onto the roster;
+      each person confirms their own email before they can vote.
+    </p>
     <div class="mb-2">
       <label class="field-label">Invite for vote</label>
       <select v-model="invitePollId" class="field sm:max-w-md">
@@ -106,28 +110,18 @@
   </div>
 
   <div class="card">
-    <h3 class="text-lg font-semibold mb-3">Open a new poll</h3>
+    <h3 class="text-lg font-semibold mb-1">Create a vote</h3>
+    <p class="hint mb-3">Every current member gets emailed a one-click login link as soon as this is created.</p>
+
     <input class="field" v-model="question" placeholder="Question" />
-    <textarea
-      v-model="description"
-      rows="3"
-      class="field mt-2"
-      placeholder="Optional blurb: give voters context on what's being decided"
-    ></textarea>
 
-    <div class="flex gap-4 mt-3 text-sm">
-      <label class="flex items-center gap-1.5">
-        <input type="radio" value="single" v-model="votingMethod" class="text-brand-700 focus:ring-brand-400" /> Single choice (use this for Yes/No too)
-      </label>
-      <label class="flex items-center gap-1.5">
-        <input type="radio" value="ranked" v-model="votingMethod" class="text-brand-700 focus:ring-brand-400" /> Ranked choice
-      </label>
+    <div v-for="(opt, i) in options" :key="i" class="mt-2 flex gap-2">
+      <input class="field" v-model="options[i]" :placeholder="`Option ${i + 1}`" />
+      <button class="btn-ghost shrink-0" @click="removeOption(i)" :disabled="options.length <= 2" title="Remove option">✕</button>
     </div>
-    <label class="flex items-center gap-1.5 mt-2 text-sm">
-      <input type="checkbox" v-model="required" class="rounded text-brand-700 focus:ring-brand-400" /> Required (counts toward the missed-vote rule)
-    </label>
+    <button class="btn-ghost mt-2" @click="addOption">Add option</button>
 
-    <div class="mt-3 flex gap-4 flex-wrap">
+    <div class="mt-4 flex gap-4 flex-wrap">
       <label class="text-sm">
         <span class="field-label">Voting opens</span>
         <input type="datetime-local" v-model="opensAt" class="field" />
@@ -140,33 +134,50 @@
       </label>
     </div>
 
-    <div v-for="(opt, i) in options" :key="i" class="mt-2 flex gap-2">
-      <input class="field" v-model="options[i]" :placeholder="`Option ${i + 1}`" />
-      <button class="btn-ghost shrink-0" @click="removeOption(i)" :disabled="options.length <= 2" title="Remove option">✕</button>
-    </div>
-    <button class="btn-ghost mt-2" @click="addOption">Add option</button>
+    <details class="mt-4 border-t border-stone-100 pt-3">
+      <summary class="text-sm font-semibold text-stone-700 cursor-pointer select-none">More options</summary>
 
-    <div class="mt-4 border-t border-stone-100 pt-3">
-      <strong class="text-stone-700">Reference documents</strong>
-      <p class="hint mt-1 mb-2">
-        Stubbed: drop files into <code>backend/data/documents/</code>, then refresh the list
-        and check the ones voters should see for this poll.
-      </p>
-      <button class="btn-ghost" @click="loadDocuments">Refresh document list</button>
-      <div v-if="availableDocuments.length" class="mt-2 space-y-1">
-        <label v-for="doc in availableDocuments" :key="doc" class="flex items-center gap-1.5 text-sm">
-          <input type="checkbox" :value="doc" v-model="selectedDocuments" class="rounded text-brand-700 focus:ring-brand-400" /> {{ doc }}
+      <textarea
+        v-model="description"
+        rows="3"
+        class="field mt-3"
+        placeholder="Optional blurb: give voters context on what's being decided"
+      ></textarea>
+
+      <div class="flex gap-4 mt-3 text-sm">
+        <label class="flex items-center gap-1.5">
+          <input type="radio" value="single" v-model="votingMethod" class="text-brand-700 focus:ring-brand-400" /> Single choice (use this for Yes/No too)
+        </label>
+        <label class="flex items-center gap-1.5">
+          <input type="radio" value="ranked" v-model="votingMethod" class="text-brand-700 focus:ring-brand-400" /> Ranked choice
         </label>
       </div>
-      <p v-else class="hint mt-1">No documents in the folder yet.</p>
-    </div>
+      <label class="flex items-center gap-1.5 mt-2 text-sm">
+        <input type="checkbox" v-model="required" class="rounded text-brand-700 focus:ring-brand-400" /> Required (counts toward the missed-vote rule)
+      </label>
+
+      <div class="mt-4 border-t border-stone-100 pt-3">
+        <strong class="text-stone-700">Reference documents</strong>
+        <p class="hint mt-1 mb-2">
+          Stubbed: drop files into <code>backend/data/documents/</code>, then refresh the list
+          and check the ones voters should see for this poll.
+        </p>
+        <button class="btn-ghost" @click="loadDocuments">Refresh document list</button>
+        <div v-if="availableDocuments.length" class="mt-2 space-y-1">
+          <label v-for="doc in availableDocuments" :key="doc" class="flex items-center gap-1.5 text-sm">
+            <input type="checkbox" :value="doc" v-model="selectedDocuments" class="rounded text-brand-700 focus:ring-brand-400" /> {{ doc }}
+          </label>
+        </div>
+        <p v-else class="hint mt-1">No documents in the folder yet.</p>
+      </div>
+    </details>
 
     <div>
       <!-- Disabled while a create request is in flight, so a double-click
            can't fire a second request (the idempotency key below is the
            backstop if one gets through anyway). -->
       <button class="btn-primary mt-4" @click="createPoll" :disabled="creatingPoll">
-        {{ creatingPoll ? "Creating…" : "Create poll" }}
+        {{ creatingPoll ? "Creating…" : "Create vote" }}
       </button>
     </div>
   </div>
@@ -391,7 +402,7 @@ async function createPoll() {
     await loadPolls();
     // Poll exists now — the next draft needs its own key
     pollIdempotencyKey.value = newPollKey();
-    alert("Poll created.");
+    alert("Vote created — members are being emailed now.");
   } catch (err) {
     // Keep the same key: retrying this draft after a failure (e.g. the
     // response was lost but the poll was created) must not duplicate it.

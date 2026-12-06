@@ -17,3 +17,14 @@ export function parseDbTime(value) {
 export function nowIso() {
   return new Date().toISOString();
 }
+
+// Timezone used when writing dates into emails. Kentucky is mostly Eastern;
+// set POLL_TIMEZONE=America/Chicago for a Central audience.
+const POLL_TIMEZONE = process.env.POLL_TIMEZONE || "America/New_York";
+export function formatForEmail(iso) {
+  return new Date(iso).toLocaleString("en-US", {
+    timeZone: POLL_TIMEZONE,
+    weekday: "short", month: "short", day: "numeric", year: "numeric",
+    hour: "numeric", minute: "2-digit", timeZoneName: "short",
+  });
+}

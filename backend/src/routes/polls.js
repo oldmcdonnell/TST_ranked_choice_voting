@@ -2,6 +2,7 @@ import { db } from "../db.js";
 import {
   newId,
   issueBallotToken,
+  issueLoginToken,
   getEditableBallotToken,
   markBallotTokenUsed,
   appendVote,
@@ -11,7 +12,7 @@ import { requireAdminStub } from "./admin-auth.js";
 import { getMemberFromSession } from "../lib/sessions.js";
 import { sendMail } from "../lib/mailer.js";
 import { withIdempotency } from "../lib/idempotency.js";
-import { parseDbTime, nowIso } from "../lib/time.js";
+import { parseDbTime, nowIso, formatForEmail } from "../lib/time.js";
 
 // How long after a member's first vote they can still reopen the ballot
 // and change their choice. Fixed from first vote, not reset per edit.
@@ -225,21 +226,45 @@ export default async function pollRoutes(app) {
 
     // A retried/double-clicked "create poll" request replays the same
     // response instead of opening a second poll — pass an Idempotency-Key
-    // header from the client to opt in.
-    return withIdempotency(req.headers["idempotency-key"], () => {
+    // header from the client to opt in. `newlyEligible` only gets set on an
+    // actual creation (not a replayed/cached response), so a retry can never
+    // re-notify everyone a second time.
+    let newlyEligible = null;
+    const result = withIdempotency(req.headers["idempotency-key"], () => {
       const id = newId();
-      db.transaction(() => {
+      newlyEligible = db.transaction(() => {
         db.prepare(
           `INSERT INTO polls (id, question, description, options_json, documents_json, ranked_choice, required, opens_at, closes_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
         ).run(id, question, description || null, JSON.stringify(options), JSON.stringify(documents || []), rankedChoice, required ? 1 : 0, opens.toISOString(), closes.toISOString());
 
-        const eligible = db.prepare("SELECT id FROM members WHERE active = 1").all();
+        const eligible = db.prepare("SELECT id, email FROM members WHERE active = 1").all();
         const insertEligible = db.prepare("INSERT INTO poll_eligible_members (poll_id, member_id) VALUES (?, ?)");
         for (const m of eligible) insertEligible.run(id, m.id);
+        return eligible;
       })();
       return { ok: true, id };
     });
+
+    // Notify every member on file that voting is open, each with their own
+    // one-click login link (valid until this poll closes) — same mechanism
+    // as a poll-tied invitation (routes/invitations.js), just sent to the
+    // whole active roster instead of a pasted list.
+    if (newlyEligible && newlyEligible.length) {
+      const ttlMinutes = Math.max(1, Math.floor((closes.getTime() - Date.now()) / 60_000));
+      const windowText = `Voting opens ${formatForEmail(opens.toISOString())} and closes ${formatForEmail(closes.toISOString())}.`;
+      await Promise.allSettled(newlyEligible.map(m => {
+        const token = issueLoginToken(m.id, ttlMinutes);
+        const link = `${process.env.FRONTEND_URL}/login/verify?token=${token}`;
+        return sendMail(
+          m.email,
+          `New vote open — ${question}`,
+          `TST Kentucky has opened a new vote:\n\n  ${question}\n\n${windowText}\n\nLog in to vote: ${link}\n\nThis link works until voting closes.`
+        );
+      }));
+    }
+
+    return result;
   });
 
   // Anyone logged in (including members who joined after the poll was
