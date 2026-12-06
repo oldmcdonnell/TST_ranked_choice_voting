@@ -317,8 +317,11 @@ async function loadApplicants() {
 async function approve(id) {
   errorMessage.value = "";
   try {
-    await api.adminApprove(adminKey.value, id);
+    const res = await api.adminApprove(adminKey.value, id);
     await loadApplicants();
+    if (res.emailSent === false) {
+      alert("Approved, but the activation email failed to send. They can still use \"Member login\" to request a link once email is sorted.");
+    }
   } catch (err) {
     friendlyError(err);
   }
