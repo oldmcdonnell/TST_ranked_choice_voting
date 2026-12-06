@@ -42,9 +42,21 @@ export default async function memberRoutes(app) {
 
     const token = issueLoginToken(memberId, 60 * 24); // 24h to activate
     const link = `${process.env.FRONTEND_URL}/login/verify?token=${token}`;
-    await sendMail(applicant.email, "You're approved — activate your TST KY account", `Welcome! Activate here: ${link}`);
+    // The member row and approved status are already committed above — a
+    // failed send (mailer throws in production when unconfigured, or a
+    // transient SMTP error) must not 500 this request and leave the admin
+    // thinking approval itself failed. They can always fall back to the
+    // normal "Member login" link request once mail is sorted, since that
+    // works for any active member regardless of this email's outcome.
+    let emailSent = true;
+    try {
+      await sendMail(applicant.email, "You're approved — activate your TST KY account", `Welcome! Activate here: ${link}`);
+    } catch (err) {
+      app.log.error({ err }, "failed to send a member-activation email");
+      emailSent = false;
+    }
 
-    return { ok: true, memberId };
+    return { ok: true, memberId, emailSent };
   });
 
   // Admin: deny — applicant is not notified why
