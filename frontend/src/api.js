@@ -129,6 +129,17 @@ export const api = {
   adminDeny: (adminKey, id) =>
     request(`/api/admin/applicants/${id}/deny`, { method: "POST", headers: { "x-admin-key": adminKey } }),
 
+  /*- Connects to GET /api/admin/members. Lists every member, active or
+      removed. */
+  adminMembers: (adminKey) => request("/api/admin/members", { headers: { "x-admin-key": adminKey } }),
+
+  /*- Connects to POST /api/admin/members/:id/remove. Deactivates the
+      member (can't log in or vote again) without deleting their row, so
+      past participation/checkin history stays intact. Re-inviting the
+      same email later reactivates them. */
+  adminRemoveMember: (adminKey, id) =>
+    request(`/api/admin/members/${id}/remove`, { method: "POST", headers: { "x-admin-key": adminKey } }),
+
   /*- Connects to POST /api/admin/polls (routes/polls.js). Creates a new poll
       (single-choice or ranked, optionally "required") and snapshots which
       members are eligible to vote in it right now.

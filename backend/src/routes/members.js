@@ -54,4 +54,22 @@ export default async function memberRoutes(app) {
     if (result.changes === 0) return reply.code(404).send({ error: "not found or already decided" });
     return { ok: true };
   });
+
+  // Admin: list every member, active or removed, newest first.
+  app.get("/api/admin/members", { preHandler: requireAdminStub }, async () => {
+    return db.prepare("SELECT id, name, email, active, created_at FROM members ORDER BY created_at DESC").all();
+  });
+
+  // Admin: remove a member's access. This deactivates rather than deletes
+  // the row — their past votes stay anonymous either way (keyed only by
+  // ballot token, never member_id), but poll_participation, checkins and
+  // sessions all reference member_id, and this keeps that history intact
+  // instead of orphaning it. A deactivated member can't log in or request a
+  // new ballot; re-inviting the same email (routes/invitations.js) flips
+  // active back to 1.
+  app.post("/api/admin/members/:id/remove", { preHandler: requireAdminStub }, async (req, reply) => {
+    const result = db.prepare("UPDATE members SET active = 0 WHERE id = ? AND active = 1").run(req.params.id);
+    if (result.changes === 0) return reply.code(404).send({ error: "not found or already removed" });
+    return { ok: true };
+  });
 }

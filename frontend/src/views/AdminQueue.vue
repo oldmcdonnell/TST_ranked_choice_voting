@@ -24,6 +24,30 @@
   </div>
 
   <div class="card">
+    <div class="flex items-center justify-between gap-3 flex-wrap mb-1">
+      <h3 class="text-lg font-semibold">Members</h3>
+      <button class="btn-ghost" @click="loadMembers">Refresh member list</button>
+    </div>
+    <p v-if="!members.length" class="text-stone-500 text-sm">No members loaded yet.</p>
+    <div v-if="members.length" class="overflow-x-auto mt-2">
+      <table class="w-full text-sm">
+        <tr v-for="m in members" :key="m.id" class="border-b border-stone-100">
+          <td class="py-1 pr-3">
+            <strong class="text-stone-800">{{ m.name }}</strong>
+            <span class="text-stone-500"> — {{ m.email }}</span>
+          </td>
+          <td class="py-1 pr-3">
+            <span :class="m.active ? 'badge-open' : 'badge-closed'">{{ m.active ? "active" : "removed" }}</span>
+          </td>
+          <td class="py-1 text-right">
+            <button v-if="m.active" class="btn-danger" @click="removeMember(m)">Remove</button>
+          </td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
     <h3 class="text-lg font-semibold mb-1">Invite congregation to vote</h3>
     <p class="text-stone-600 mb-3">Paste emails (one per line, or comma-separated). Each person confirms their own email before they can vote.</p>
     <div class="mb-2">
@@ -162,6 +186,7 @@ onMounted(() => {
   }
 });
 const applicants = ref([]);
+const members = ref([]);
 const question = ref("");
 const description = ref("");
 const votingMethod = ref("single");
@@ -271,6 +296,24 @@ async function deny(id) {
   try {
     await api.adminDeny(adminKey.value, id);
     await loadApplicants();
+  } catch (err) {
+    friendlyError(err);
+  }
+}
+async function loadMembers() {
+  errorMessage.value = "";
+  try {
+    members.value = await api.adminMembers(adminKey.value);
+  } catch (err) {
+    friendlyError(err);
+  }
+}
+async function removeMember(m) {
+  if (!confirm(`Remove ${m.name} (${m.email})? They won't be able to log in or vote again until re-invited.`)) return;
+  errorMessage.value = "";
+  try {
+    await api.adminRemoveMember(adminKey.value, m.id);
+    await loadMembers();
   } catch (err) {
     friendlyError(err);
   }
