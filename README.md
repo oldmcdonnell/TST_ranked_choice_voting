@@ -28,8 +28,8 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:5173>. If `RESEND_API_KEY` is unset, test emails and
-login links are printed in the backend terminal.
+Open <http://localhost:5173>. If `GMAIL_USER` / `GMAIL_APP_PASSWORD` are
+unset, test emails and login links are printed in the backend terminal.
 
 ## Fly.io
 
@@ -64,8 +64,10 @@ in this repository.
 
 - **Admin security:** replace the shared `ADMIN_STUB_KEY` passcode with real
   admin authentication, such as WebAuthn.
-- **Email:** configure a real provider such as Resend. Without it, magic
-  links are written to server logs.
+- **Email:** set `GMAIL_USER` / `GMAIL_APP_PASSWORD` (see `.env.example`) to
+  send via Gmail SMTP. Without them, magic links are written to server logs.
+  Gmail is a bridge solution — worth moving to a dedicated provider (e.g.
+  Resend, once there's a domain to verify) if volume grows.
 - **Request security:** add CSRF protection and review current dependency
   advisories before exposing the app publicly.
 - **Data safety:** the single SQLite volume is not replicated. Set up and

@@ -1,11 +1,27 @@
-// Sends email via Resend (https://resend.com). Falls back to logging to
-// the console when RESEND_API_KEY isn't set, so local dev without a key
-// still works exactly like before.
-export async function sendMail(to, subject, body) {
-  const apiKey = process.env.RESEND_API_KEY;
+import nodemailer from "nodemailer";
 
-  if (!apiKey) {
-    console.log("\n--- MOCK EMAIL (no RESEND_API_KEY set) ---");
+// Sends email via Gmail SMTP, using an app password (not the account's
+// normal login password — see https://myaccount.google.com/apppasswords).
+// Falls back to logging to the console when GMAIL_USER / GMAIL_APP_PASSWORD
+// aren't set, so local dev without credentials still works exactly like
+// before.
+let transporter = null;
+function getTransporter() {
+  if (!transporter) {
+    transporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        user: process.env.GMAIL_USER,
+        pass: process.env.GMAIL_APP_PASSWORD,
+      },
+    });
+  }
+  return transporter;
+}
+
+export async function sendMail(to, subject, body) {
+  if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
+    console.log("\n--- MOCK EMAIL (no GMAIL_USER/GMAIL_APP_PASSWORD set) ---");
     console.log("To:", to);
     console.log("Subject:", subject);
     console.log(body);
@@ -13,22 +29,10 @@ export async function sendMail(to, subject, body) {
     return;
   }
 
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: process.env.MAIL_FROM,
-      to,
-      subject,
-      text: body,
-    }),
+  await getTransporter().sendMail({
+    from: process.env.MAIL_FROM || process.env.GMAIL_USER,
+    to,
+    subject,
+    text: body,
   });
-
-  if (!res.ok) {
-    const errorText = await res.text().catch(() => "");
-    throw new Error(`Resend send failed (${res.status}): ${errorText}`);
-  }
 }

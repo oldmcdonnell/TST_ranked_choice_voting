@@ -17,7 +17,8 @@ process.env.ADMIN_STUB_KEY = "test-admin-key";
 process.env.SESSION_HOURS = "4";
 process.env.BALLOT_EDIT_MINUTES = "30";
 process.env.FRONTEND_URL = "http://localhost:5173";
-delete process.env.RESEND_API_KEY; // mailer falls back to console, never sends
+delete process.env.GMAIL_USER;         // mailer falls back to console, never sends
+delete process.env.GMAIL_APP_PASSWORD;
 delete process.env.NODE_ENV;
 
 process.on("exit", () => fs.rmSync(dir, { recursive: true, force: true }));
