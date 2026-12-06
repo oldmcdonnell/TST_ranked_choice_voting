@@ -59,13 +59,29 @@ test("cookie options: lax + not secure in dev", () => {
   });
 });
 
-test("cookie options: SameSite=None + Secure in production", (t) => {
+test("cookie options: SameSite=Lax + Secure in same-origin production", (t) => {
   process.env.NODE_ENV = "production";
-  t.after(() => delete process.env.NODE_ENV);
+  process.env.SAME_ORIGIN = "true";
+  t.after(() => {
+    delete process.env.NODE_ENV;
+    delete process.env.SAME_ORIGIN;
+  });
+  const opts = sessionCookieOptions(new Date().toISOString());
+  assert.equal(opts.sameSite, "lax");
+  assert.equal(opts.secure, true);
+  assert.equal(opts.httpOnly, true);
+});
+
+test("cookie options: SameSite=None + Secure in cross-origin production", (t) => {
+  process.env.NODE_ENV = "production";
+  process.env.SAME_ORIGIN = "false";
+  t.after(() => {
+    delete process.env.NODE_ENV;
+    delete process.env.SAME_ORIGIN;
+  });
   const opts = sessionCookieOptions(new Date().toISOString());
   assert.equal(opts.sameSite, "none");
   assert.equal(opts.secure, true);
-  assert.equal(opts.httpOnly, true);
 });
 
 test("pruneExpiredSessions removes expired sessions and spent/expired login tokens only", () => {

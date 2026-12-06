@@ -32,17 +32,14 @@ export function getMemberFromSession(sessionId) {
   return row.member_id;
 }
 
-// Shared cookie options for the "sid" session cookie. Production deploys
-// put the frontend and backend on different domains (e.g. Cloudflare
-// Pages + Fly.io), so the cookie needs SameSite=None + Secure there or
-// the browser won't attach it to cross-site API requests at all; plain
-// "lax" is kept for local dev, where Secure would require https and
-// break cookies on http://localhost.
+// Same-origin deployments can keep cookies on Lax. Cross-origin production
+// deployments need None so the browser sends cookies to the API.
 export function sessionCookieOptions(expiresAt) {
   const production = process.env.NODE_ENV === "production";
+  const sameOrigin = process.env.SAME_ORIGIN === "true";
   return {
     httpOnly: true,
-    sameSite: production ? "none" : "lax",
+    sameSite: production && !sameOrigin ? "none" : "lax",
     secure: production,
     path: "/",
     signed: true,

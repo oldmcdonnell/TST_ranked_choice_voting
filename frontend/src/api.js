@@ -1,6 +1,7 @@
-/*- Base URL of the backend server. Set VITE_API_URL in the frontend .env to
-    point somewhere else; defaults to the local backend on port 8787. */
-export const BASE = import.meta.env.VITE_API_URL || "http://localhost:8787";
+/*- Use the local backend during Vite development and same-origin API calls
+    in production. VITE_API_URL can override either default when needed. */
+export const BASE = import.meta.env.VITE_API_URL ??
+  (import.meta.env.DEV ? "http://localhost:8787" : "");
 
 /*- Shared helper that every call below goes through.
     - Sends the request to BASE + path.
