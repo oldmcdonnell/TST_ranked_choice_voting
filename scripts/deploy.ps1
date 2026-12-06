@@ -27,11 +27,15 @@ if (-not (Test-Path $flyctl)) {
 
 Write-Host "==> Checking required secrets" -ForegroundColor Cyan
 $secretsOutput = & $flyctl secrets list -a $appName
-$columnSeparator = [char]0x2502 # the box-drawing "│" flyctl's table uses - written as a code point, not a literal character, so file encoding can't mangle it
+# flyctl's table uses a box-drawing "│" column separator, but this console's
+# OutputEncoding (often OEM/CP437 on Windows, never UTF-8) mangles that
+# multi-byte character into garbage before PowerShell even sees the string -
+# matching it directly (by literal char or code point) is not reliable here.
+# Secret names are always UPPER_SNAKE_CASE at the start of the line, so pull
+# that out directly instead of splitting on whatever comes after it.
 $secretNames = $secretsOutput | ForEach-Object {
-    $name = ($_ -split $columnSeparator)[0].Trim()
-    if ($name -and $name -ne "NAME") { $name }
-}
+    if ($_ -match '^\s*([A-Za-z0-9_]+)\s') { $matches[1] }
+} | Where-Object { $_ -and $_ -ne "NAME" }
 
 $required = @("SESSION_SECRET", "ADMIN_STUB_KEY")
 $missingRequired = $required | Where-Object { $secretNames -notcontains $_ }
