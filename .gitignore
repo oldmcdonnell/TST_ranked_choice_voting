@@ -4,3 +4,4 @@ data/
 .env
 dist/
 .DS_Store
+CLAUDE.md
