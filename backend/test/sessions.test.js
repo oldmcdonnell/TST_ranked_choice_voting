@@ -6,6 +6,7 @@ import {
   createSession,
   getMemberFromSession,
   destroySession,
+  destroySessionsForMember,
   sessionCookieOptions,
   pruneExpiredSessions,
 } from "../src/lib/sessions.js";
@@ -49,6 +50,31 @@ test("destroySession logs the session out", () => {
   destroySession(id);
   assert.equal(getMemberFromSession(id), null);
   assert.doesNotThrow(() => destroySession(undefined));
+});
+
+test("a session stops working the moment its member is deactivated, even if the session itself hasn't expired", () => {
+  const memberId = createMember();
+  const { id } = createSession(memberId);
+  assert.equal(getMemberFromSession(id), memberId); // live before deactivation
+
+  db.prepare("UPDATE members SET active = 0 WHERE id = ?").run(memberId);
+
+  assert.equal(getMemberFromSession(id), null);
+  assert.equal(db.prepare("SELECT 1 FROM sessions WHERE id = ?").get(id), undefined);
+});
+
+test("destroySessionsForMember ends every session that member holds, but no one else's", () => {
+  const memberId = createMember();
+  const otherId = createMember();
+  const a = createSession(memberId).id;
+  const b = createSession(memberId).id; // e.g. a second device/browser
+  const untouched = createSession(otherId).id;
+
+  destroySessionsForMember(memberId);
+
+  assert.equal(getMemberFromSession(a), null);
+  assert.equal(getMemberFromSession(b), null);
+  assert.equal(getMemberFromSession(untouched), otherId);
 });
 
 test("cookie options: lax + not secure in dev", () => {

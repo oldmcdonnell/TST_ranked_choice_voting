@@ -16,14 +16,25 @@ export function createSession(memberId) {
   return { id, expiresAt };
 }
 
-// Returns the member_id for a valid, unexpired session — or null.
-// Also silently "touches" (extends) the session so active users don't
-// get logged out mid-use, without needing a fixed absolute expiry.
+// Returns the member_id for a valid, unexpired session belonging to a
+// still-active member — or null. Also silently "touches" (extends) the
+// session so active users don't get logged out mid-use, without needing a
+// fixed absolute expiry.
 export function getMemberFromSession(sessionId) {
   if (!sessionId) return null;
   const row = db.prepare("SELECT * FROM sessions WHERE id = ?").get(sessionId);
   if (!row) return null;
   if (new Date(row.expires_at) < new Date()) {
+    db.prepare("DELETE FROM sessions WHERE id = ?").run(sessionId);
+    return null;
+  }
+  // A member removed (active = 0) after this session was issued loses
+  // access immediately, rather than keeping it until the session's own
+  // idle expiry — admin "Remove" also deletes their sessions outright
+  // (routes/members.js), but this check closes the gap either way (e.g.
+  // if a session was created in the moment between the two).
+  const member = db.prepare("SELECT active FROM members WHERE id = ?").get(row.member_id);
+  if (!member || !member.active) {
     db.prepare("DELETE FROM sessions WHERE id = ?").run(sessionId);
     return null;
   }
@@ -49,6 +60,13 @@ export function sessionCookieOptions(expiresAt) {
 
 export function destroySession(sessionId) {
   if (sessionId) db.prepare("DELETE FROM sessions WHERE id = ?").run(sessionId);
+}
+
+// Ends every session a member currently holds (any device/browser) —
+// called when an admin removes them, so access ends immediately instead
+// of lingering until each session's own idle expiry.
+export function destroySessionsForMember(memberId) {
+  db.prepare("DELETE FROM sessions WHERE member_id = ?").run(memberId);
 }
 
 // Housekeeping — call occasionally (e.g. on server start) to clear

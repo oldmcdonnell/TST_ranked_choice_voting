@@ -2,6 +2,7 @@ import { db } from "../db.js";
 import { newId, issueLoginToken } from "../lib/tokens.js";
 import { sendMail } from "../lib/mailer.js";
 import { requireAdminStub } from "./admin-auth.js";
+import { destroySessionsForMember } from "../lib/sessions.js";
 
 export default async function memberRoutes(app) {
   // Public (but unlisted-URL) application form
@@ -66,10 +67,13 @@ export default async function memberRoutes(app) {
   // sessions all reference member_id, and this keeps that history intact
   // instead of orphaning it. A deactivated member can't log in or request a
   // new ballot; re-inviting the same email (routes/invitations.js) flips
-  // active back to 1.
+  // active back to 1. Also ends any session they're currently holding, so
+  // access stops immediately instead of lingering until that session's own
+  // idle expiry (getMemberFromSession also checks `active` as a backstop).
   app.post("/api/admin/members/:id/remove", { preHandler: requireAdminStub }, async (req, reply) => {
     const result = db.prepare("UPDATE members SET active = 0 WHERE id = ? AND active = 1").run(req.params.id);
     if (result.changes === 0) return reply.code(404).send({ error: "not found or already removed" });
+    destroySessionsForMember(req.params.id);
     return { ok: true };
   });
 }
