@@ -8,14 +8,23 @@
 #
 # Usage: ./scripts/dev.ps1
 
+# Only ever stops a process actually named "node" - both this app's backend
+# and the Vite dev server run under node.exe, so that is what a leftover
+# instance of either one looks like. Anything else holding the port is left
+# alone and reported, rather than killed blind, in case it is unrelated.
 function Clear-Port {
     param([int]$Port)
     $conns = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
     foreach ($conn in $conns) {
         $procId = $conn.OwningProcess
-        if ($procId) {
-            Write-Host "Port $Port is already in use by PID $procId - stopping it."
+        if (-not $procId) { continue }
+        $proc = Get-Process -Id $procId -ErrorAction SilentlyContinue
+        if ($proc -and $proc.ProcessName -eq "node") {
+            Write-Host "Port $Port is already in use by node (PID $procId) - stopping it."
             Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
+        }
+        elseif ($proc) {
+            Write-Warning "Port $Port is in use by '$($proc.ProcessName)' (PID $procId), not node - leaving it alone. Free it yourself if this is a stray dev server under a different process name."
         }
     }
 }
